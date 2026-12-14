@@ -1,0 +1,47 @@
+{
+  "name": "ai-output-validator",
+  "version": "0.1.0",
+  "description": "Zero-dependency local validator for LLM output: JSON extraction and schema-ish validation, refusal detection, PII/secret leakage flags (values never echoed), and Arabic quality heuristics. No API keys, no network.",
+  "type": "module",
+  "main": "./src/index.js",
+  "types": "./src/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./src/index.d.ts",
+      "import": "./src/index.js",
+      "default": "./src/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "bin": {
+    "ai-output-validator": "./src/cli.js"
+  },
+  "files": [
+    "src",
+    "README.md",
+    "LICENSE",
+    "CHANGELOG.md"
+  ],
+  "scripts": {
+    "test": "node --test"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "license": "MIT",
+  "author": "9bzero",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/9bzero/ai-output-validator.git"
+  },
+  "keywords": [
+    "llm",
+    "validation",
+    "json-schema",
+    "arabic",
+    "pii",
+    "secrets",
+    "ai-tools",
+    "cli"
+  ]
+}

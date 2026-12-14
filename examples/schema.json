@@ -1,0 +1,1 @@
+{"additionalProperties":false,"properties":{"score":{"maximum":1,"minimum":0,"type":"number"},"summary":{"minLength":10,"type":"string"},"tags":{"items":{"type":"string"},"maxItems":5,"minItems":1,"type":"array"},"title":{"maxLength":80,"minLength":3,"type":"string"}},"required":["title","summary","tags"],"type":"object"}
