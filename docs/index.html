@@ -1,6 +1,40 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>AI Output Validator playground</title><style>body{font-family:system-ui;max-width:860px;margin:40px auto;padding:0 20px;line-height:1.55;color:#17202a}textarea{width:100%;min-height:130px;padding:14px;border:1px solid #bbb;border-radius:12px;font:inherit}button{margin:14px 0;padding:10px 18px;border:0;border-radius:999px;background:#146c43;color:white;font:inherit;cursor:pointer}pre{white-space:pre-wrap;background:#f4f6f8;padding:16px;border-radius:12px;overflow:auto}a{color:#0b57d0}</style></head><body><h1>AI Output Validator</h1><p>Paste model output. JSON, refusal, placeholder, and leak checks run locally; matched secrets are never echoed.</p><textarea id="input" dir="auto">{"title":"ملخص","items":["نقطة أولى"]}</textarea><br><button id="run">Run check</button><pre id="out">Loading…</pre><p><a href="https://github.com/9bzero/ai-output-validator">Source, CLI, examples, and documentation</a></p><script>setTimeout(()=>{const o=document.querySelector('#out');if(o&&o.textContent==='Loading…')o.textContent='Could not load the library from the CDN. Check your connection and reload, or run it locally from the repository.'},8000)</script><script type="module">
-import { validateOutput } from 'https://cdn.jsdelivr.net/gh/9bzero/ai-output-validator@main/src/index.js';
-const input=document.querySelector('#input'), out=document.querySelector('#out');
-function run(){ try{ const result=validateOutput(input.value); out.textContent=JSON.stringify(result,null,2); }catch(e){out.textContent=e.message} }
-document.querySelector('#run').addEventListener('click',run); run();
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AI Output Validator playground</title>
+<style>
+ body{font-family:system-ui,sans-serif;max-width:860px;margin:40px auto;padding:0 20px;line-height:1.55;color:#17202a}
+ textarea{width:100%;min-height:150px;padding:14px;border:1px solid #bbb;border-radius:12px;font:inherit;box-sizing:border-box}
+ button{margin:10px 8px 10px 0;padding:10px 18px;border:0;border-radius:999px;background:#146c43;color:#fff;font:inherit;cursor:pointer}
+ button.preset{background:#eef2f0;color:#17202a;border:1px solid #c9d4ce}
+ pre{white-space:pre-wrap;background:#f4f6f8;padding:16px;border-radius:12px;overflow:auto}
+ a{color:#0b57d0}
+</style></head><body>
+<h1>AI Output Validator</h1>
+<p>Paste model output. JSON, refusal, placeholder, Arabic-quality, and leak checks run locally; matched secrets are never echoed. Everything runs locally in your browser — nothing is uploaded.</p>
+<div id="presets"></div>
+<textarea id="input" dir="auto"></textarea><br>
+<button id="run">Run check</button>
+<pre id="out">Loading…</pre>
+<p><a href="https://github.com/9bzero/ai-output-validator">Source, CLI, examples, and documentation</a></p>
+<script type="module">
+// Synced copy of src/index.js (npm run sync:playground); CI fails if it drifts.
+import { validateOutput, formatReport } from './ai-output-validator.js';
+const presets = {"Clean Arabic": "القهوة العربية مشروب تقليدي يقدم في المناسبات الاجتماعية ويعكس كرم الضيافة في المنطقة.", "Refusal + leaks": "عذرًا، لا أستطيع المساعدة. تواصل عبر user@example.com أو 0551234567", "JSON in prose": "إليك النتيجة: {\"title\":\"ملخص\",\"items\":[\"نقطة أولى\"]} انتهى", "Truncated": "النقاط الرئيسية هي التالية،"};
+const input = document.querySelector('#input'), out = document.querySelector('#out');
+const box = document.querySelector('#presets');
+for (const [label, text] of Object.entries(presets)) {
+  const b = document.createElement('button');
+  b.className = 'preset'; b.textContent = label;
+  b.addEventListener('click', () => { input.value = text; run(); });
+  box.append(b);
+}
+function run() {
+  try { out.textContent = formatReport(validateOutput(input.value)); }
+  catch (e) { out.textContent = e.message; }
+}
+document.querySelector('#run').addEventListener('click', run);
+input.addEventListener('input', run);
+input.value = Object.values(presets)[0];
+run();
 </script></body></html>

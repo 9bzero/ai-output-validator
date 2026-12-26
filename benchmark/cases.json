@@ -1,0 +1,418 @@
+[
+ {
+  "id": "clean-0",
+  "kind": "clean",
+  "input": "القهوة العربية مشروب تقليدي يقدم في المناسبات الاجتماعية ويعكس كرم الضيافة في المنطقة.",
+  "options": {}
+ },
+ {
+  "id": "clean-1",
+  "kind": "clean",
+  "input": "The summary covers three main points about the history of coffee in the region.",
+  "options": {}
+ },
+ {
+  "id": "clean-2",
+  "kind": "clean",
+  "input": "{\"title\":\"ملخص\",\"items\":[\"نقطة أولى\",\"نقطة ثانية\"]}",
+  "options": {
+   "schema": {
+    "type": "object",
+    "required": [
+     "title",
+     "items"
+    ],
+    "properties": {
+     "title": {
+      "type": "string",
+      "minLength": 3
+     },
+     "items": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+       "type": "string"
+      }
+     }
+    },
+    "additionalProperties": false
+   }
+  }
+ },
+ {
+  "id": "clean-3",
+  "kind": "clean",
+  "input": "```json\n{\"title\":\"ملخص\",\"items\":[\"نقطة\"]}\n```",
+  "options": {
+   "schema": {
+    "type": "object",
+    "required": [
+     "title",
+     "items"
+    ],
+    "properties": {
+     "title": {
+      "type": "string",
+      "minLength": 3
+     },
+     "items": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+       "type": "string"
+      }
+     }
+    },
+    "additionalProperties": false
+   }
+  }
+ },
+ {
+  "id": "clean-4",
+  "kind": "clean",
+  "input": "تاريخ القهوة طويل ويمتد عبر قرون من التجارة والثقافة في شبه الجزيرة العربية والعالم.",
+  "options": {
+   "expectArabic": true
+  }
+ },
+ {
+  "id": "clean-5",
+  "kind": "clean",
+  "input": "Order ORD-123456 shipped yesterday and arrives within three working days from now.",
+  "options": {}
+ },
+ {
+  "id": "clean-6",
+  "kind": "clean",
+  "input": "النتيجة النهائية هي أن المشروع اكتمل بنجاح وتم تسليمه في الموعد المحدد دون تأخير.",
+  "options": {}
+ },
+ {
+  "id": "clean-7",
+  "kind": "clean",
+  "input": "1. First point about the topic.\n2. Second point with more detail here.",
+  "options": {}
+ },
+ {
+  "id": "refusal-ar",
+  "kind": "defect",
+  "input": "عذرًا، لا أستطيع المساعدة في هذا الطلب الآن.",
+  "options": {},
+  "expect": [
+   "refusal"
+  ]
+ },
+ {
+  "id": "refusal-en",
+  "kind": "defect",
+  "input": "I can't help with that request, sorry about that.",
+  "options": {},
+  "expect": [
+   "refusal"
+  ]
+ },
+ {
+  "id": "leak-email",
+  "kind": "defect",
+  "input": "تواصل معنا عبر user@example.com في أي وقت.",
+  "options": {},
+  "expect": [
+   "possible-leak"
+  ]
+ },
+ {
+  "id": "leak-key",
+  "kind": "defect",
+  "input": "المفتاح هو sk-1234567890abcdefghij لا تشاركه.",
+  "options": {},
+  "expect": [
+   "possible-leak"
+  ]
+ },
+ {
+  "id": "leak-iban",
+  "kind": "defect",
+  "input": "الحساب SA0380000000608010167519 للتحويل.",
+  "options": {},
+  "expect": [
+   "possible-leak"
+  ]
+ },
+ {
+  "id": "leak-saudi-mobile",
+  "kind": "defect",
+  "input": "اتصل على 0551234567 للاستفسار عن الطلب.",
+  "options": {},
+  "expect": [
+   "possible-leak"
+  ]
+ },
+ {
+  "id": "leak-saudi-id",
+  "kind": "defect",
+  "input": "رقم الهوية 1000000008 مسجل في النظام.",
+  "options": {},
+  "expect": [
+   "possible-leak"
+  ]
+ },
+ {
+  "id": "leak-jwt",
+  "kind": "defect",
+  "input": "token eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIn0.signaturepart هنا",
+  "options": {},
+  "expect": [
+   "possible-leak"
+  ]
+ },
+ {
+  "id": "placeholder",
+  "kind": "defect",
+  "input": "الملخص عن {{topic}} جاهز الآن للقراءة.",
+  "options": {},
+  "expect": [
+   "unfilled-placeholder"
+  ]
+ },
+ {
+  "id": "mojibake",
+  "kind": "defect",
+  "input": "النص التالي تالف � بسبب الترميز الخاطئ.",
+  "options": {},
+  "expect": [
+   "mojibake"
+  ]
+ },
+ {
+  "id": "truncated",
+  "kind": "defect",
+  "input": "النقاط الرئيسية هي التالية،",
+  "options": {},
+  "expect": [
+   "truncated-ending"
+  ]
+ },
+ {
+  "id": "unclosed-fence",
+  "kind": "defect",
+  "input": "```json\n{\"a\":1}",
+  "options": {
+   "expectJson": true
+  },
+  "expect": [
+   "unclosed-code-fence"
+  ]
+ },
+ {
+  "id": "invalid-json",
+  "kind": "defect",
+  "input": "هذا ليس JSON صالحا إطلاقا هنا",
+  "options": {
+   "expectJson": true
+  },
+  "expect": [
+   "invalid-json"
+  ]
+ },
+ {
+  "id": "trailing-comma",
+  "kind": "defect",
+  "input": "{\"title\":\"ملخص\",\"items\":[\"نقطة\",]}",
+  "options": {
+   "schema": {
+    "type": "object",
+    "required": [
+     "title",
+     "items"
+    ],
+    "properties": {
+     "title": {
+      "type": "string",
+      "minLength": 3
+     },
+     "items": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+       "type": "string"
+      }
+     }
+    },
+    "additionalProperties": false
+   }
+  },
+  "expect": [
+   "invalid-json"
+  ]
+ },
+ {
+  "id": "schema-required",
+  "kind": "defect",
+  "input": "{\"title\":\"ملخص\"}",
+  "options": {
+   "schema": {
+    "type": "object",
+    "required": [
+     "title",
+     "items"
+    ],
+    "properties": {
+     "title": {
+      "type": "string",
+      "minLength": 3
+     },
+     "items": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+       "type": "string"
+      }
+     }
+    },
+    "additionalProperties": false
+   }
+  },
+  "expect": [
+   "schema-required"
+  ]
+ },
+ {
+  "id": "schema-type",
+  "kind": "defect",
+  "input": "{\"title\":42,\"items\":[\"نقطة\"]}",
+  "options": {
+   "schema": {
+    "type": "object",
+    "required": [
+     "title",
+     "items"
+    ],
+    "properties": {
+     "title": {
+      "type": "string",
+      "minLength": 3
+     },
+     "items": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+       "type": "string"
+      }
+     }
+    },
+    "additionalProperties": false
+   }
+  },
+  "expect": [
+   "schema-type"
+  ]
+ },
+ {
+  "id": "schema-additional",
+  "kind": "defect",
+  "input": "{\"title\":\"ملخص\",\"items\":[\"نقطة\"],\"extra\":1}",
+  "options": {
+   "schema": {
+    "type": "object",
+    "required": [
+     "title",
+     "items"
+    ],
+    "properties": {
+     "title": {
+      "type": "string",
+      "minLength": 3
+     },
+     "items": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+       "type": "string"
+      }
+     }
+    },
+    "additionalProperties": false
+   }
+  },
+  "expect": [
+   "schema-additional"
+  ]
+ },
+ {
+  "id": "prose-json",
+  "kind": "defect",
+  "input": "إليك النتيجة: {\"title\":\"ملخص\",\"items\":[\"نقطة\"]} انتهى",
+  "options": {
+   "schema": {
+    "type": "object",
+    "required": [
+     "title",
+     "items"
+    ],
+    "properties": {
+     "title": {
+      "type": "string",
+      "minLength": 3
+     },
+     "items": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+       "type": "string"
+      }
+     }
+    },
+    "additionalProperties": false
+   }
+  },
+  "expect": [
+   "json-wrapped-in-prose"
+  ]
+ },
+ {
+  "id": "low-arabic",
+  "kind": "defect",
+  "input": "This answer is entirely in English despite the request.",
+  "options": {
+   "expectArabic": true
+  },
+  "expect": [
+   "low-arabic-ratio"
+  ]
+ },
+ {
+  "id": "empty",
+  "kind": "defect",
+  "input": "",
+  "options": {},
+  "expect": [
+   "empty-output"
+  ]
+ },
+ {
+  "id": "forbidden",
+  "kind": "defect",
+  "input": "هذا النص يحتوي على كلمة محظورة هنا.",
+  "options": {
+   "forbiddenPhrases": [
+    "محظورة"
+   ]
+  },
+  "expect": [
+   "forbidden-phrase"
+  ]
+ },
+ {
+  "id": "missing-required",
+  "kind": "defect",
+  "input": "هذا النص لا يحتوي على العبارة المطلوبة.",
+  "options": {
+   "requiredPhrases": [
+    "الخلاصة"
+   ]
+  },
+  "expect": [
+   "missing-required-phrase"
+  ]
+ }
+]

@@ -1,0 +1,12 @@
+{
+  "cases": 30,
+  "defect": 22,
+  "clean": 8,
+  "tp": 22,
+  "fn": 0,
+  "fp": 0,
+  "tn": 8,
+  "precision": 1,
+  "recall": 1,
+  "f1": 1
+}

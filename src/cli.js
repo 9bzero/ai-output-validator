@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 import { readFileSync } from 'node:fs';
-import { validateOutput, formatReport } from './index.js';
+import { validateOutput, formatReport, redactOutput, toSarif } from './index.js';
 
 const HELP = `ai-output-validator — validate LLM output locally (no API key)
 
@@ -11,6 +11,8 @@ Usage:
 
 Options:
   --json                print the full result as JSON
+  --format <fmt>        text (default) | json | sarif
+  --redact              print the output with detected leaks replaced by [REDACTED:type]
   --strict              warnings also fail (exit 1)
   --expect-json         output must contain parseable JSON
   --schema <file>       JSON-Schema-like file to validate the JSON against
@@ -27,11 +29,13 @@ Exit codes: 0 ok · 1 issues found · 2 usage or file error`;
 function fail(msg) { console.error(msg); process.exit(2); }
 const args = process.argv.slice(2);
 const opts = { allowLeakTypes: [] };
-let file = null, text = null, json = false;
+let file = null, text = null, json = false, format = 'text', redact = false;
 for (let i = 0; i < args.length; i++) {
   const a = args[i];
   if (a === '--help' || a === '-h') { console.log(HELP); process.exit(0); }
-  else if (a === '--json') json = true;
+  else if (a === '--json') { json = true; format = 'json'; }
+  else if (a === '--redact') redact = true;
+  else if (a === '--format') { format = args[++i]; if (!['text','json','sarif'].includes(format)) fail('--format needs text, json, or sarif'); json = format === 'json'; }
   else if (a === '--strict') opts.strict = true;
   else if (a === '--expect-json') opts.expectJson = true;
   else if (a === '--expect-arabic') opts.expectArabic = true;
@@ -55,5 +59,6 @@ if (text === null) {
   else fail(HELP);
 }
 const result = validateOutput(text, opts);
-console.log(json ? JSON.stringify(result, null, 2) : formatReport(result));
+if (redact) console.log(redactOutput(text, { allowLeakTypes: opts.allowLeakTypes }).text);
+else console.log(format === 'sarif' ? JSON.stringify(toSarif(result, { source: file ?? 'output.txt' }), null, 2) : json ? JSON.stringify(result, null, 2) : formatReport(result));
 process.exit(result.ok ? 0 : 1);

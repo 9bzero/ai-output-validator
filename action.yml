@@ -1,0 +1,18 @@
+name: ai-output-validator
+description: Is this model output safe to use? Validate LLM output locally: JSON extraction, schema validation, refusal detection, PI
+inputs:
+  path:
+    description: File to check
+    required: true
+  args:
+    description: Extra CLI arguments
+    required: false
+    default: ''
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-node@v4
+      with:
+        node-version: 20
+    - shell: bash
+      run: node "${{ github.action_path }}/src/cli.js" ${{ inputs.args }} "${{ inputs.path }}"

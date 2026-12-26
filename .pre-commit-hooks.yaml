@@ -1,0 +1,5 @@
+- id: ai-output-validator
+  name: ai-output-validator
+  entry: node src/cli.js
+  language: system
+  files: '\.(txt|json)$'

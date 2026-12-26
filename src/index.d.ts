@@ -1,10 +1,16 @@
 export interface OutputIssue { code: string; severity: 'error' | 'warning'; message: string; index?: number; path?: string; leakType?: string; }
 export interface Leak { type: string; index: number; length: number; } // never carries the value
 export interface Schema {
-  type?: 'object' | 'array' | 'string' | 'number' | 'integer' | 'boolean' | 'null';
+  type?: string | string[];
+  const?: unknown;
+  $ref?: string;
+  anyOf?: Schema[]; oneOf?: Schema[]; allOf?: Schema[]; not?: Schema;
+  format?: string; multipleOf?: number; uniqueItems?: boolean;
+  exclusiveMinimum?: number; exclusiveMaximum?: number; maxProperties?: number;
+  $defs?: Record<string, Schema>;
   required?: string[];
   properties?: Record<string, Schema>;
-  additionalProperties?: boolean;
+  additionalProperties?: boolean | Schema;
   items?: Schema;
   enum?: unknown[];
   minLength?: number; maxLength?: number; pattern?: string;
@@ -29,4 +35,6 @@ export declare function extractJson(text: string): { ok: boolean; value: unknown
 export declare function validateSchema(value: unknown, schema: Schema, path?: string, issues?: OutputIssue[]): OutputIssue[];
 export declare function detectRefusal(text: string): { refusal: boolean; phrase?: string; index?: number };
 export declare function detectLeaks(text: string): Leak[];
+export declare function redactOutput(text: string, options?: { allowLeakTypes?: string[] }): { text: string; redactions: number; leaks: Leak[] };
+export declare function toSarif(result: ValidateResult, options?: { source?: string; version?: string }): object;
 export declare function formatReport(result: ValidateResult): string;

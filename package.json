@@ -1,7 +1,7 @@
 {
   "name": "ai-output-validator",
-  "version": "0.1.0",
-  "description": "Zero-dependency local validator for LLM output: JSON extraction and schema-ish validation, refusal detection, PII/secret leakage flags (values never echoed), and Arabic quality heuristics. No API keys, no network.",
+  "version": "0.2.0",
+  "description": "Is this model output safe to use? Validate LLM output locally: JSON extraction, schema validation, refusal detection, PII/secret leakage flags and redaction (values never echoed), and Arabic quality checks. Zero dependencies, no network.",
   "type": "module",
   "main": "./src/index.js",
   "types": "./src/index.d.ts",
@@ -17,14 +17,21 @@
     "ai-output-validator": "./src/cli.js"
   },
   "files": [
-    "src",
-    "README.md",
-    "LICENSE",
+    ".pre-commit-hooks.yaml",
     "CHANGELOG.md",
-    "examples"
+    "Dockerfile",
+    "LICENSE",
+    "README.md",
+    "action.yml",
+    "benchmark",
+    "docs",
+    "examples",
+    "src"
   ],
   "scripts": {
-    "test": "node --test"
+    "test": "node --test",
+    "benchmark": "node benchmark/run.mjs",
+    "sync:playground": "cp src/index.js docs/ai-output-validator.js"
   },
   "engines": {
     "node": ">=18"
@@ -36,18 +43,22 @@
     "url": "git+https://github.com/9bzero/ai-output-validator.git"
   },
   "keywords": [
-    "llm",
-    "validation",
-    "json-schema",
-    "arabic",
-    "pii",
-    "secrets",
     "ai-tools",
+    "arabic",
     "cli",
+    "developer-tools",
+    "guardrails",
+    "json-schema",
+    "llm",
     "local-first",
-    "developer-tools"
+    "pii",
+    "redaction",
+    "sarif",
+    "secrets",
+    "structured-output",
+    "validation"
   ],
-  "homepage": "https://github.com/9bzero/ai-output-validator#readme",
+  "homepage": "https://9bzero.github.io/ai-output-validator/",
   "bugs": {
     "url": "https://github.com/9bzero/ai-output-validator/issues"
   },

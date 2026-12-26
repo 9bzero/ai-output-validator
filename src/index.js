@@ -58,54 +58,112 @@ function diagnose(raw, hints) {
   if (!/[}\]]\s*$/.test(raw.trim())) push('possibly-truncated');
 }
 
-/** Validate a value against a small JSON-Schema-like subset:
- *  type, required, properties, additionalProperties:false, items, enum,
- *  minLength/maxLength, pattern, minimum/maximum, minItems/maxItems,
- *  minProperties. Returns issues with JSON paths ($.items[0].name). */
-export function validateSchema(value, schema, path = '$', issues = []) {
+/** Validate a value against a JSON-Schema subset wide enough for the shapes
+ * models are asked to emit: type (incl. unions), const, enum, required,
+ * properties, additionalProperties (false or a schema), items, anyOf/oneOf/
+ * allOf/not, local $ref (#/$defs/…), string/number/array/object bounds,
+ * multipleOf, uniqueItems, pattern, and format (email, uuid, date-time,
+ * date, uri, ipv4). Issues carry JSON paths ($.items[0].name). Still a
+ * subset — no remote $ref, no if/then, no patternProperties. */
+export function validateSchema(value, schema, path = '$', issues = [], root = schema) {
   if (!schema || typeof schema !== 'object') return issues;
   const add = (code, message) => issues.push({ code, severity: 'error', path, message });
+  if (typeof schema.$ref === 'string') {
+    const target = schema.$ref.startsWith('#/') ? resolveRef(schema.$ref, root) : undefined;
+    if (target === undefined) add('schema-ref', `${path} schema $ref "${schema.$ref}" does not resolve locally.`);
+    else validateSchema(value, target, path, issues, root);
+    return issues;
+  }
+  for (const [kw, code] of [['anyOf', 'schema-any-of'], ['oneOf', 'schema-one-of']]) {
+    if (Array.isArray(schema[kw])) {
+      const matches = schema[kw].filter((b) => validateSchema(value, b, path, [], root).length === 0).length;
+      if (kw === 'anyOf' && matches === 0) add(code, `${path} matches none of the anyOf branches.`);
+      if (kw === 'oneOf' && matches !== 1) add(code, `${path} matches ${matches} oneOf branches, expected exactly 1.`);
+    }
+  }
+  if (Array.isArray(schema.allOf))
+    for (const b of schema.allOf) validateSchema(value, b, path, issues, root);
+  if (schema.not && validateSchema(value, schema.not, path, [], root).length === 0)
+    add('schema-not', `${path} matches the forbidden "not" schema.`);
+  if ('const' in schema && JSON.stringify(value) !== JSON.stringify(schema.const)) {
+    add('schema-const', `${path} must be ${JSON.stringify(schema.const)}.`); return issues;
+  }
   if (schema.enum && !schema.enum.some(v => JSON.stringify(v) === JSON.stringify(value))) {
     add('schema-enum', `${path} must be one of ${JSON.stringify(schema.enum)}.`); return issues;
   }
-  const type = schema.type;
-  if (type) {
+  const types = Array.isArray(schema.type) ? schema.type : schema.type ? [schema.type] : [];
+  if (types.length) {
     const actual = Array.isArray(value) ? 'array' : value === null ? 'null'
       : Number.isInteger(value) ? 'integer' : typeof value;
-    const okType = type === actual || (type === 'number' && actual === 'integer');
-    if (!okType) { add('schema-type', `${path} must be ${type}, got ${actual}.`); return issues; }
+    if (!types.some(t => t === actual || (t === 'number' && actual === 'integer'))) {
+      add('schema-type', `${path} must be ${types.join(' | ')}, got ${actual}.`); return issues;
+    }
   }
   if (typeof value === 'string') {
     if (schema.minLength != null && value.length < schema.minLength) add('schema-min-length', `${path} is shorter than minLength ${schema.minLength}.`);
     if (schema.maxLength != null && value.length > schema.maxLength) add('schema-max-length', `${path} is longer than maxLength ${schema.maxLength}.`);
-    if (schema.pattern && !(new RegExp(schema.pattern)).test(value)) add('schema-pattern', `${path} does not match pattern ${schema.pattern}.`);
+    if (schema.pattern) {
+      try { if (!(new RegExp(schema.pattern)).test(value)) add('schema-pattern', `${path} does not match pattern ${schema.pattern}.`); }
+      catch { add('schema-pattern', `${path} schema pattern is not a valid regular expression.`); }
+    }
+    if (schema.format && FORMATS[schema.format] && !FORMATS[schema.format](value))
+      add('schema-format', `${path} is not a valid ${schema.format}.`);
   }
   if (typeof value === 'number') {
     if (schema.minimum != null && value < schema.minimum) add('schema-minimum', `${path} is below minimum ${schema.minimum}.`);
     if (schema.maximum != null && value > schema.maximum) add('schema-maximum', `${path} is above maximum ${schema.maximum}.`);
+    if (schema.exclusiveMinimum != null && value <= schema.exclusiveMinimum) add('schema-exclusive-minimum', `${path} is not above exclusiveMinimum ${schema.exclusiveMinimum}.`);
+    if (schema.exclusiveMaximum != null && value >= schema.exclusiveMaximum) add('schema-exclusive-maximum', `${path} is not below exclusiveMaximum ${schema.exclusiveMaximum}.`);
+    if (schema.multipleOf && Math.abs(value / schema.multipleOf - Math.round(value / schema.multipleOf)) > 1e-9)
+      add('schema-multiple-of', `${path} is not a multiple of ${schema.multipleOf}.`);
   }
   if (Array.isArray(value)) {
-    if (schema.minItems != null && value.length < schema.minItems) add('schema-min-items', `${path} has fewer than ${schema.minItems} items.`);
-    if (schema.maxItems != null && value.length > schema.maxItems) add('schema-max-items', `${path} has more than ${schema.maxItems} items.`);
-    if (schema.items) value.forEach((v, i) => validateSchema(v, schema.items, `${path}[${i}]`, issues));
+    if (schema.minItems != null && value.length < schema.minItems) add('schema-min-items', `${path} has fewer than minItems ${schema.minItems}.`);
+    if (schema.maxItems != null && value.length > schema.maxItems) add('schema-max-items', `${path} has more than maxItems ${schema.maxItems}.`);
+    if (schema.uniqueItems && new Set(value.map(v => JSON.stringify(v))).size !== value.length)
+      add('schema-unique-items', `${path} contains duplicate items.`);
+    if (schema.items) value.forEach((v, i) => validateSchema(v, schema.items, `${path}[${i}]`, issues, root));
   }
   if (value && typeof value === 'object' && !Array.isArray(value)) {
     for (const key of schema.required ?? [])
       if (!Object.prototype.hasOwnProperty.call(value, key))
         issues.push({ code: 'schema-required', severity: 'error', path: `${path}.${key}`, message: `${path}.${key} is required but missing.` });
     if (schema.minProperties != null && Object.keys(value).length < schema.minProperties)
-      add('schema-min-properties', `${path} has fewer than ${schema.minProperties} properties.`);
+      add('schema-min-properties', `${path} has fewer than minProperties ${schema.minProperties}.`);
+    if (schema.maxProperties != null && Object.keys(value).length > schema.maxProperties)
+      add('schema-max-properties', `${path} has more than maxProperties ${schema.maxProperties}.`);
     for (const [key, sub] of Object.entries(schema.properties ?? {}))
-      if (Object.prototype.hasOwnProperty.call(value, key)) validateSchema(value[key], sub, `${path}.${key}`, issues);
-    if (schema.additionalProperties === false) {
-      const allowed = new Set(Object.keys(schema.properties ?? {}));
-      for (const key of Object.keys(value))
-        if (!allowed.has(key))
-          issues.push({ code: 'schema-additional', severity: 'error', path: `${path}.${key}`, message: `${path}.${key} is not allowed (additionalProperties: false).` });
+      if (Object.prototype.hasOwnProperty.call(value, key)) validateSchema(value[key], sub, `${path}.${key}`, issues, root);
+    const allowed = new Set(Object.keys(schema.properties ?? {}));
+    for (const key of Object.keys(value)) {
+      if (allowed.has(key)) continue;
+      if (schema.additionalProperties === false)
+        issues.push({ code: 'schema-additional', severity: 'error', path: `${path}.${key}`, message: `${path}.${key} is not allowed (additionalProperties: false).` });
+      else if (schema.additionalProperties && typeof schema.additionalProperties === 'object')
+        validateSchema(value[key], schema.additionalProperties, `${path}.${key}`, issues, root);
     }
   }
   return issues;
 }
+
+function resolveRef(ref, root) {
+  let node = root;
+  for (const part of ref.slice(2).split('/')) {
+    const key = part.replace(/~1/g, '/').replace(/~0/g, '~');
+    if (!node || typeof node !== 'object' || !(key in node)) return undefined;
+    node = node[key];
+  }
+  return node;
+}
+
+const FORMATS = {
+  email: (v) => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v),
+  uuid: (v) => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v),
+  'date-time': (v) => !Number.isNaN(Date.parse(v)) && /T/.test(v),
+  date: (v) => /^\d{4}-\d{2}-\d{2}$/.test(v) && !Number.isNaN(Date.parse(v)),
+  uri: (v) => { try { new URL(v); return true; } catch { return false; } },
+  ipv4: (v) => /^(\d{1,3}\.){3}\d{1,3}$/.test(v) && v.split('.').every(o => +o <= 255),
+};
 
 const REFUSALS = [
   /\bI(?:'m| am) (?:sorry|unable|not able)\b/i,
@@ -138,6 +196,16 @@ const LEAK_PATTERNS = [
   { type: 'phone', re: /\+\d{1,3}[\s-]?\(?\d{2,4}\)?(?:[\s-]?\d{3,4}){2,3}\b/g },
 ];
 
+function saudiIdChecksum(d) {
+  let sum = 0;
+  for (let i = 0; i < 9; i++) {
+    let n = d.charCodeAt(i) - 48;
+    if (i % 2 === 0) { n *= 2; if (n > 9) n -= 9; }
+    sum += n;
+  }
+  return (10 - (sum % 10)) % 10 === d.charCodeAt(9) - 48;
+}
+
 function luhn(digits) {
   let sum = 0, dbl = false;
   for (let i = digits.length - 1; i >= 0; i--) {
@@ -163,6 +231,10 @@ export function detectLeaks(text) {
   }
   for (const m of s.matchAll(/\b(?:\d[ -]?){12,18}\d\b/g))
     if (luhn(m[0].replace(/[ -]/g, ''))) claim('payment-card', m.index, m[0].length);
+  // Saudi national ID (starts 1) / iqama (starts 2): only checksum-valid
+  // numbers are flagged, so ordinary 10-digit order numbers stay quiet.
+  for (const m of s.matchAll(/\b[12]\d{9}\b/g))
+    if (saudiIdChecksum(m[0])) claim('saudi-id', m.index, m[0].length);
   return leaks.sort((a, b) => a.index - b.index);
 }
 
@@ -210,7 +282,7 @@ export function validateOutput(text, options = {}) {
   const allow = new Set(options.allowLeakTypes ?? []);
   for (const leak of leaks) {
     if (allow.has(leak.type)) continue;
-    const hard = ['private-key', 'api-key', 'jwt', 'bearer-token', 'password-assignment', 'payment-card', 'iban'].includes(leak.type);
+    const hard = ['private-key', 'api-key', 'jwt', 'bearer-token', 'password-assignment', 'payment-card', 'iban', 'saudi-id'].includes(leak.type);
     add('possible-leak', hard ? 'error' : 'warning',
       `Possible ${leak.type} at offset ${leak.index} (length ${leak.length}; value redacted). Verify before publishing or logging.`,
       { leakType: leak.type, index: leak.index });
@@ -251,4 +323,40 @@ export function formatReport(result) {
     `${i.severity === 'error' ? '✗' : '⚠'} [${i.code}] ${i.message}`);
   lines.push(`${result.errors} error(s), ${result.warnings} warning(s), score ${result.score}/100, Arabic ratio ${result.stats.arabicRatio}.`);
   return lines.join('\n');
+}
+
+/** Return the text with every detected leak replaced by [REDACTED:type].
+ * Detection is the same pattern set as detectLeaks, so redaction inherits
+ * its limits — a novel credential format that is not detected is not
+ * redacted either. Use it for logs, not as a guarantee of cleanliness. */
+export function redactOutput(text, { allowLeakTypes = [] } = {}) {
+  const s = String(text ?? '');
+  const allow = new Set(allowLeakTypes);
+  const leaks = detectLeaks(s).filter((l) => !allow.has(l.type));
+  let out = '', last = 0;
+  for (const leak of leaks) {
+    out += s.slice(last, leak.index) + `[REDACTED:${leak.type}]`;
+    last = leak.index + leak.length;
+  }
+  return { text: out + s.slice(last), redactions: leaks.length, leaks };
+}
+
+/** SARIF 2.1.0 report for code-scanning UIs. Messages never contain matched
+ * leak values (the privacy invariant holds here too). */
+export function toSarif(result, { source = 'output.txt', version = '0.2.0' } = {}) {
+  const rules = [...new Map(result.issues.map((i) => [i.code, i])).values()]
+    .map((i) => ({ id: i.code, name: i.code, shortDescription: { text: i.code } }));
+  return {
+    $schema: 'https://json.schemastore.org/sarif-2.1.0.json',
+    version: '2.1.0',
+    runs: [{
+      tool: { driver: { name: 'ai-output-validator', version, informationUri: 'https://github.com/9bzero/ai-output-validator', rules } },
+      results: result.issues.map((i) => ({
+        ruleId: i.code,
+        level: i.severity === 'error' ? 'error' : 'warning',
+        message: { text: i.message },
+        locations: [{ physicalLocation: { artifactLocation: { uri: source }, region: { charOffset: i.index ?? 0 } } }],
+      })),
+    }],
+  };
 }
