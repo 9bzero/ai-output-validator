@@ -1,7 +1,7 @@
 {
   "name": "ai-output-validator",
   "version": "0.2.0",
-  "description": "Is this model output safe to use? Validate LLM output locally: JSON extraction, schema validation, refusal detection, PII/secret leakage flags and redaction (values never echoed), and Arabic quality checks. Zero dependencies, no network.",
+  "description": "Validate LLM output locally: JSON extraction, schema validation, refusal detection, PII/secret leakage flags and redaction (values never echoed), and Arabic quality checks. Zero dependencies, no network.",
   "type": "module",
   "main": "./src/index.js",
   "types": "./src/index.d.ts",

@@ -1,4 +1,4 @@
-# Is this model output safe to use?
+# ai-output-validator
 
 [![CI](https://github.com/9bzero/ai-output-validator/actions/workflows/ci.yml/badge.svg)](https://github.com/9bzero/ai-output-validator/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/9bzero/ai-output-validator)](https://github.com/9bzero/ai-output-validator/releases)
@@ -22,7 +22,7 @@ PII/secret leakage flags and redaction, and Arabic quality heuristics.
 **[Try it in your browser](https://9bzero.github.io/ai-output-validator/)** —
 paste model output, get findings, nothing is uploaded.
 
-## 10-second demo
+## Example
 
 ```bash
 git clone https://github.com/9bzero/ai-output-validator.git
@@ -45,7 +45,7 @@ $ ai-output-validator examples/bad-output.txt
 ⚠ [truncated-ending] Output ends mid-sentence (trailing comma/colon); …
 ```
 
-## Evidence, not adjectives
+## Results
 
 | Check | Published result |
 | --- | ---: |
@@ -127,7 +127,7 @@ else use(r.parsed);
 `redactOutput`, `toSarif`, and `formatReport` are also exported, with
 TypeScript declarations included.
 
-## Honest limits
+## Limits
 
 - Schema support is a **subset** of JSON Schema (local `$ref` only; no
   remote refs, `if`/`then`, or `patternProperties`). It covers the shapes
@@ -153,7 +153,7 @@ A `.pre-commit-hooks.yaml` hook and a `Dockerfile` ship in the repo root.
 `--format sarif` feeds GitHub code scanning; SARIF messages never contain
 matched leak values.
 
-## FAQ
+## Questions
 
 **Does a clean result mean the output is correct?** No. It means the shape,
 language, and leakage checks passed. Factuality and quality need evals or a
@@ -187,8 +187,6 @@ MIT
 - [is-this-skill-safe](https://github.com/9bzero/is-this-skill-safe) — scan an agent skill before installing it.
 - [tool-schema-lint](https://github.com/9bzero/tool-schema-lint) — lint LLM tool definitions.
 - [arabic-prompt-check](https://github.com/9bzero/arabic-prompt-check) — lint Arabic prompts.
-
-Part of a small local-first toolkit for Arabic AI workflows:
 
 - [rag-eval-lite](https://github.com/9bzero/rag-eval-lite) — measure retrieval quality locally.
 - [rtl-check](https://github.com/9bzero/rtl-check) — catch Arabic/BiDi and RTL CSS problems.
